@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { demoMeets } from '@/data/demoMeets';
+import { sanityClient } from '@/sanityClient';
 
 const AppContext = createContext(null);
 
@@ -9,6 +10,23 @@ const normalizeMeet = (meet, index) => ({
   ...meet,
   meet_id: meet.meet_id || meet.id || meet.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `meet-${index}`,
 });
+
+const SANITY_MEETS_QUERY = /* groq */ `
+  *[_type == "meet"] | order(date asc) {
+    "meet_id": _id,
+    name,
+    description,
+    date,
+    location_name,
+    address,
+    lat,
+    lon,
+    category,
+    fuel_type,
+    price,
+    "image": image.asset->url
+  }
+`;
 
 export function AppProvider({ children }) {
   const [meets, setMeets] = useState(demoMeets);
@@ -21,12 +39,27 @@ export function AppProvider({ children }) {
   const fetchMeets = useCallback(async () => {
     const base = (process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001').replace(/\/$/, '');
     try {
-      const response = await fetch(`${base}/api/meets`);
-      if (!response.ok) throw new Error('Could not load meets');
-      const data = await response.json();
+      // The old Emergent preview endpoint no longer exists in production.
+      // Use a configured live API when one is supplied; otherwise read Sanity.
+      if (base && !base.includes('emergentagent.com') && base !== 'http://localhost:8001') {
+        try {
+          const response = await fetch(`${base}/api/meets`);
+          if (response.ok) {
+            const data = await response.json();
+            if (Array.isArray(data) && data.length) {
+              setMeets(data.map(normalizeMeet));
+              return;
+            }
+          }
+        } catch (apiError) {
+          console.info('Live API unavailable; loading published Sanity meets.', apiError.message);
+        }
+      }
+
+      const data = await sanityClient.fetch(SANITY_MEETS_QUERY);
       if (Array.isArray(data) && data.length) setMeets(data.map(normalizeMeet));
     } catch (error) {
-      // The catalogue remains usable when the local API has not been started yet.
+      // Keep a usable site if Sanity is temporarily unavailable.
       console.info('Using the included demo meet catalogue.', error.message);
     } finally {
       setLoading(false);
