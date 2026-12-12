@@ -38,3 +38,9 @@
 
 /* Light mode: explicitly override dark-page white text inherited by new UI. */
 .light .submit-header h1,.light .submit-intro,.light .family-toggle,.light .filter-head h2,.light .filter-switch,.light .empty-meets h2{color:#0f172a}.light .submit-header a{color:#334155}.light .filter-drawer{background:#f8fafc;box-shadow:0 14px 30px rgba(15,23,42,.14)}.light .filter-switch{color:#334155}.light .submit-footer small{color:#64748b}.light .header-actions button:not(.active-action),.light .header-button{color:#0f172a}.light .menu-panel{background:#f8fafc}.light .menu-panel button,.light .menu-panel a{color:#0f172a}.light .empty-meets p{color:#475569}
+
+/* Light mode: override white body text on meet detail page & Apple Maps button */
+.detail-page, .light .detail-page, .light.detail-page { color: var(--text); }
+.light .description, .light .fact strong, .light .detail-content p, .light .directions a:not(:first-child) { color: #0f172a; }
+.light .directions a:not(:first-child) { border-color: #94a3b8; background: #ffffff; }
+.light .detail-hero h1 { color: #ffffff; }
