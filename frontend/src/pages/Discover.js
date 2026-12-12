@@ -9,7 +9,7 @@ const time = v => new Intl.DateTimeFormat('en-IE', { hour: '2-digit', minute: '2
 const label = meet => (meet.category || 'Meet').replace('CarsCoffee', 'Cars & Coffee');
 
 const categoryOptions = ['ALL', 'JDM', 'German', 'Supercars', 'Track', 'Classic', 'Cars & Coffee', 'Rally', 'Drift', 'Charity'];
-const STOCK_LINK = 'PASTE_YOUR_STOCK_OR_GOOGLE_LINK_HERE';
+const STOCK_LINK = 'https://www.instagram.com/brian_uzii?gwpx=MTU4MzdrbnR2cDd3eg%3D%3D';
 
 function FilterDrawer({ onClose }) {
   const { filters, setFilters, clearFilters } = useApp();
@@ -19,7 +19,7 @@ function FilterDrawer({ onClose }) {
 
 function Header({ filtersOpen, setFiltersOpen, menuOpen, setMenuOpen }) {
   const { theme, toggleTheme } = useTheme(); const { simpleView, setSimpleView } = useApp();
-  return <header className="site-header"><a className="brand" href="/"><i />CRYSTAL.MEETS</a><label className="list-toggle"><button className={simpleView ? 'switch on' : 'switch'} onClick={() => setSimpleView(!simpleView)}><b /></button>JUST SHOW ME THE LIST</label><button className="theme-button" onClick={toggleTheme}>{theme === 'dark' ? '☼' : '◐'}</button><div className="header-actions"><button className={filtersOpen ? 'active-action' : ''} onClick={() => setFiltersOpen(!filtersOpen)}>⌕ FILTERS</button><Link className="header-button" to="/submit">⊞ SUBMIT A MEET</Link><button onClick={() => setMenuOpen(!menuOpen)}>☰</button></div>{menuOpen && <div className="menu-panel"><button>SIGN IN</button><a href={STOCK_LINK} target="_blank" rel="noreferrer">STOCK LINK</a><small>Replace <code>STOCK_LINK</code> in Discover.js with your URL.</small></div>}</header>;
+return <header className="site-header"><a className="brand" href="/"><i />CRYSTAL.MEETS</a><label className="list-toggle"><button className={simpleView ? 'switch on' : 'switch'} onClick={() => setSimpleView(!simpleView)}><b /></button>JUST SHOW ME THE LIST</label><button className="theme-button" onClick={toggleTheme}>{theme === 'dark' ? '☼' : '◐'}</button><div className="header-actions"><button className={filtersOpen ? 'active-action' : ''} onClick={() => setFiltersOpen(!filtersOpen)}>⌕ FILTERS</button><Link className="header-button" to="/submit">⊞ SUBMIT A MEET</Link><button onClick={() => setMenuOpen(!menuOpen)}>☰</button></div>{menuOpen && <div className="menu-panel"><button>SIGN IN</button><a href={STOCK_LINK} target="_blank" rel="noreferrer">INSTAGRAM</a></div>}</header>;
 }
 
 export default function Discover() {
