@@ -24,6 +24,9 @@ const SANITY_MEETS_QUERY = /* groq */ `
     category,
     fuel_type,
     price,
+    featured,
+    family_friendly,
+    organiser,
     "image": image.asset->url
   }
 `;
@@ -47,7 +50,9 @@ export function AppProvider({ children }) {
           if (response.ok) {
             const data = await response.json();
             if (Array.isArray(data) && data.length) {
-              setMeets(data.map(normalizeMeet));
+              const normalized = data.map(normalizeMeet);
+              setMeets(normalized);
+              setSelectedMeetId(normalized[0].meet_id);
               return;
             }
           }
@@ -57,7 +62,11 @@ export function AppProvider({ children }) {
       }
 
       const data = await sanityClient.fetch(SANITY_MEETS_QUERY);
-      if (Array.isArray(data) && data.length) setMeets(data.map(normalizeMeet));
+      if (Array.isArray(data) && data.length) {
+        const normalized = data.map(normalizeMeet);
+        setMeets(normalized);
+        setSelectedMeetId(normalized[0].meet_id);
+      }
     } catch (error) {
       // Keep a usable site if Sanity is temporarily unavailable.
       console.info('Using the included demo meet catalogue.', error.message);

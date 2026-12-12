@@ -27,6 +27,20 @@ export const meetEvent = defineType({
       initialValue: 'Petrol'
     }),
     defineField({ name: 'price', title: 'Price', type: 'string', initialValue: 'Free' }),
+    defineField({ name: 'organiser', title: 'Organiser', type: 'string' }),
+    defineField({
+      name: 'featured',
+      title: 'Featured / Promoted',
+      description: 'Show this meet in the top Featured · Promoted bar',
+      type: 'boolean',
+      initialValue: false
+    }),
+    defineField({
+      name: 'family_friendly',
+      title: 'Family Friendly',
+      type: 'boolean',
+      initialValue: false
+    }),
     defineField({ name: 'image', title: 'Meet Image', type: 'image', options: { hotspot: true } }),
   ],
 });
