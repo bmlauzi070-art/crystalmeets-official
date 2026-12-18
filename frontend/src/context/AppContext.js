@@ -4,7 +4,19 @@ import { sanityClient } from '@/sanityClient';
 
 const AppContext = createContext(null);
 
-const initialFilters = { category: 'ALL', familyFriendly: false, weekend: false, featuredOnly: false };
+const initialFilters = { category: 'ALL', recent: false, savedOnly: false, familyFriendly: false, weekend: false, featuredOnly: false };
+
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+
+// The Saturday-to-Sunday window that is "this weekend" (today only, if it's already Sat/Sun).
+const weekendRange = (today) => {
+  const start = new Date(today);
+  const day = start.getDay();
+  if (day !== 6 && day !== 0) start.setDate(start.getDate() + (6 - day));
+  const end = new Date(start);
+  end.setDate(end.getDate() + (day === 0 ? 1 : 2));
+  return [start.getTime(), end.getTime()];
+};
 
 const normalizeMeet = (meet, index) => ({
   ...meet,
@@ -38,6 +50,7 @@ export function AppProvider({ children }) {
   const [hoveredMeetId, setHoveredMeetId] = useState(null);
   const [simpleView, setSimpleView] = useState(() => localStorage.getItem('cm_simple_view') === '1');
   const [filters, setFilters] = useState(initialFilters);
+  const [savedIds, setSavedIds] = useState(() => { try { return JSON.parse(localStorage.getItem('cm_saved') || '[]'); } catch { return []; } });
 
   const fetchMeets = useCallback(async () => {
     const base = (process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001').replace(/\/$/, '');
@@ -77,16 +90,26 @@ export function AppProvider({ children }) {
 
   useEffect(() => { fetchMeets(); }, [fetchMeets]);
   useEffect(() => { localStorage.setItem('cm_simple_view', simpleView ? '1' : '0'); }, [simpleView]);
+  useEffect(() => { try { localStorage.setItem('cm_saved', JSON.stringify(savedIds)); } catch { /* storage unavailable */ } }, [savedIds]);
+  const toggleSaved = useCallback(id => setSavedIds(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]), []);
 
-  const visibleMeets = useMemo(() => meets.filter(meet => {
-    const rawCategory = (meet.category || '').toLowerCase();
-    const categoryMatch = filters.category === 'ALL' || rawCategory.includes(filters.category.toLowerCase().replace(' & ', '')) || rawCategory.includes(filters.category.toLowerCase());
-    const date = new Date(meet.date);
-    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-    return categoryMatch && (!filters.familyFriendly || meet.family_friendly) && (!filters.featuredOnly || meet.featured) && (!filters.weekend || isWeekend);
-  }), [meets, filters]);
+  const visibleMeets = useMemo(() => {
+    const today = startOfToday();
+    const weekAhead = new Date(today);
+    weekAhead.setDate(weekAhead.getDate() + 7);
+    const [weekendStart, weekendEnd] = weekendRange(today);
+
+    return meets.filter(meet => {
+      const rawCategory = (meet.category || '').toLowerCase();
+      const categoryMatch = filters.category === 'ALL' || rawCategory.includes(filters.category.toLowerCase().replace(' & ', '')) || rawCategory.includes(filters.category.toLowerCase());
+      const when = new Date(meet.date).getTime();
+      const weekendMatch = !filters.weekend || (when >= weekendStart && when < weekendEnd);
+      const recentMatch = !filters.recent || (when >= today.getTime() && when < weekAhead.getTime());
+      return categoryMatch && weekendMatch && recentMatch && (!filters.savedOnly || savedIds.includes(meet.meet_id)) && (!filters.familyFriendly || meet.family_friendly) && (!filters.featuredOnly || meet.featured);
+    });
+  }, [meets, filters, savedIds]);
   const featured = useMemo(() => visibleMeets.filter(meet => meet.featured), [visibleMeets]);
-  const value = { meets: visibleMeets, allMeets: meets, featured, loading, selectedMeetId, setSelectedMeetId, hoveredMeetId, setHoveredMeetId, simpleView, setSimpleView, filters, setFilters, clearFilters: () => setFilters(initialFilters), refetch: fetchMeets };
+  const value = { meets: visibleMeets, allMeets: meets, featured, loading, selectedMeetId, setSelectedMeetId, hoveredMeetId, setHoveredMeetId, simpleView, setSimpleView, savedIds, toggleSaved, filters, setFilters, clearFilters: () => setFilters(initialFilters), refetch: fetchMeets };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

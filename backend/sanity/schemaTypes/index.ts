@@ -1,3 +1,3 @@
-import meetEvent from './meetEvent'
+import { meetEvent } from "./meetEvent";
 
 export const schemaTypes = [meetEvent]

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import MeetMap from '@/components/MeetMap';
 import EventSchedule from '../components/EventSchedule';
@@ -11,9 +11,10 @@ const Fact = ({ label, value }) => <div className="fact"><small>{label}</small><
 
 export default function MeetDetail() {
   const { id } = useParams(); 
-  const { meets, setSelectedMeetId } = useApp(); 
+  const { meets, setSelectedMeetId, savedIds, toggleSaved } = useApp(); 
   const { theme, toggleTheme } = useTheme(); 
   const meet = meets.find(item => item.meet_id === id) || meets[0];
+  const [shareNote, setShareNote] = useState('');
 
   useEffect(() => { 
     if (meet) setSelectedMeetId(meet.meet_id); 
@@ -21,13 +22,30 @@ export default function MeetDetail() {
 
   if (!meet) return null;
 
+  const saved = savedIds.includes(meet.meet_id);
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: meet.name, text: `${meet.name} · ${meet.location_name}`, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNote('LINK COPIED');
+      setTimeout(() => setShareNote(''), 2000);
+    } catch (error) {
+      if (error && error.name !== 'AbortError') window.prompt('Copy this link', url);
+    }
+  };
+
   return (
     <main className="detail-page">
       <header className="detail-header">
         <Link to="/">← BACK</Link>
         <div>
-          <button>♧ SAVE</button>
-          <button>⌯ SHARE</button>
+          <button className={saved ? 'active-action' : ''} onClick={() => toggleSaved(meet.meet_id)}>{saved ? '♥ SAVED' : '♡ SAVE'}</button>
+          <button onClick={share}>{shareNote || '⌯ SHARE'}</button>
           <button onClick={toggleTheme}>{theme === 'dark' ? '☼' : '◐'}</button>
         </div>
       </header>
@@ -47,8 +65,8 @@ export default function MeetDetail() {
           <p className="eyebrow">ABOUT THE MEET</p>
           <p className="description">{meet.description}</p>
           
-          {/* Dynamic Drag-and-Drop Timeline Powered by Sanity.io */}
-          <EventSchedule />
+          {/* Itinerary for this meet, from Sanity (renders nothing if none is set) */}
+          <EventSchedule meetId={meet.meet_id} />
 
           <div className="fact-grid"><Fact label="DATE" value={date(meet.date)} /><Fact label="TIME" value={time(meet.date)} /><Fact label="LOCATION" value={meet.location_name} /><Fact label="ENTRY" value={meet.price} /><Fact label="ORGANISER" value={meet.organiser} /></div>
           <p className="eyebrow address-label">ADDRESS</p>
@@ -61,9 +79,8 @@ export default function MeetDetail() {
 
         <aside className="detail-side">
           <div className="detail-map">
-            <MeetMap />
+            <MeetMap center={[meet.lat, meet.lon]} zoom={13} />
           </div>
-          <p className="eyebrow">LIVE WEATHER <b className="weather">☁ OVERCAST · 18°C</b></p>
         </aside>
       </section>
     </main>

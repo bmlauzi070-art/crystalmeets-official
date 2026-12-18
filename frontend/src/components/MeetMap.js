@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { useTheme } from '../context/ThemeContext';
 import { useApp } from '@/context/AppContext';
 
-const MeetMap = () => {
+const MeetMap = ({ center = [53.35, -7.8], zoom = 7 }) => {
   const { theme } = useTheme();
   const { meets, selectedMeetId, setSelectedMeetId } = useApp();
   const isDark = theme === 'dark';
@@ -14,7 +14,7 @@ const MeetMap = () => {
   const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
   return (
-    <MapContainer center={[53.35, -7.8]} zoom={7} className="meet-map" scrollWheelZoom>
+    <MapContainer center={center} zoom={zoom} className="meet-map" scrollWheelZoom>
       <TileLayer
         key={theme}
         url={tileUrl}
